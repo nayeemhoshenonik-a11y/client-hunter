@@ -1,0 +1,23 @@
+# Docker বিল্ডে যা পাঠানো হবে না (গোপন তথ্য, বিল্ডের ফল, ওয়েব অ্যাপ)
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# ওয়েব অ্যাপ Vercel-এ চলে; এখানে শুধু তার package.json লাগে (lock ফাইল মেলাতে)
+web/*
+!web/package.json
+
+worker/test
+shared/test
+supabase
+deploy
+*.md

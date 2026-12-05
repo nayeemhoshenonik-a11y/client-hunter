@@ -13,18 +13,34 @@ pg.types.setTypeParser(20, (v) => (v == null ? null : Number(v)));
 export type SslConfig = false | { rejectUnauthorized: boolean; ca?: string };
 
 /**
+ * DATABASE_CA_CERT দুইভাবে দেওয়া যায়: সার্টিফিকেট ফাইলের পথ (VPS),
+ * অথবা ফাইলের লেখাটাই (Railway-র মতো জায়গায়, যেখানে ফাইল রাখা যায় না)।
+ * এক লাইনে পেস্ট করা লেখায় "\n" থাকলে সেটাকে নতুন লাইন ধরা হয়।
+ */
+export function caCertText(value: string): string {
+  const v = value.trim();
+  if (v.includes('-----BEGIN')) return v.replace(/\\n/g, '\n');
+  try {
+    return readFileSync(v, 'utf8');
+  } catch (e) {
+    throw new Error(`DATABASE_CA_CERT ফাইল পড়া গেল না (${v}): ${(e as Error).message}`, { cause: e });
+  }
+}
+
+/**
  * সংযোগ স্ট্রিং থেকে sslmode সরিয়ে নিজে SSL ঠিক করা।
- * Supabase-এর সার্টিফিকেট Node-এর বিশ্বস্ত তালিকায় নেই, তাই CA ফাইল দিলে পুরো যাচাই,
+ * Supabase-এর সার্টিফিকেট Node-এর বিশ্বস্ত তালিকায় নেই, তাই CA দিলে পুরো যাচাই,
  * না দিলে এনক্রিপ্টেড কিন্তু যাচাইহীন সংযোগ (একটা সতর্কবার্তাসহ)।
  */
-export function pgConnection(url: string, caPath?: string): { connectionString: string; ssl: SslConfig } {
+export function pgConnection(url: string, caCert?: string): { connectionString: string; ssl: SslConfig } {
   const u = new URL(url);
   const mode = u.searchParams.get('sslmode');
   for (const k of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'uselibpqcompat']) u.searchParams.delete(k);
   const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(u.hostname);
+  const ca = caCert?.trim() ? caCertText(caCert) : undefined;
   let ssl: SslConfig;
-  if (mode === 'disable' || (local && !caPath)) ssl = false;
-  else if (caPath) ssl = { rejectUnauthorized: true, ca: readFileSync(caPath, 'utf8') };
+  if (mode === 'disable' || (local && !ca)) ssl = false;
+  else if (ca) ssl = { rejectUnauthorized: true, ca };
   else ssl = { rejectUnauthorized: false };
   return { connectionString: u.toString(), ssl };
 }

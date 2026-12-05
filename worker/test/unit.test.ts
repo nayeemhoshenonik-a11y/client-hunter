@@ -10,6 +10,8 @@ import { auditSite } from '../src/lib/audit';
 import { BlockedUrlError, closeNet, fetchPage } from '../src/lib/net';
 import http from 'node:http';
 import os from 'node:os';
+import path from 'node:path';
+import { rmSync, writeFileSync } from 'node:fs';
 
 describe('html', () => {
   it('extracts visible text without scripts/styles', () => {
@@ -133,6 +135,25 @@ describe('db ssl', () => {
     expect(r.ssl).toEqual({ rejectUnauthorized: false });
     expect(pgConnection('postgres://postgres@127.0.0.1:5432/x').ssl).toBe(false);
     expect(pgConnection('postgres://u@db.example.com/x?sslmode=disable').ssl).toBe(false);
+  });
+
+  it('accepts the CA certificate as a file path or as pasted text (Railway)', () => {
+    const url = 'postgresql://u:p@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres';
+    const pem = '-----BEGIN CERTIFICATE-----\nMIIBfake\n-----END CERTIFICATE-----';
+    // লেখা সরাসরি, আর এক লাইনে "\n" দিয়ে পেস্ট করা — দুটোই একই ফল
+    expect(pgConnection(url, pem).ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+    expect(pgConnection(url, `  ${pem.replace(/\n/g, '\\n')}  `).ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+    // ফাইলের পথ
+    const file = path.join(os.tmpdir(), `ch-ca-${process.pid}.crt`);
+    writeFileSync(file, pem);
+    try {
+      expect(pgConnection(url, file).ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+    } finally {
+      rmSync(file, { force: true });
+    }
+    // ফাঁকা মান = সার্টিফিকেট নেই; ভুল পথ = পরিষ্কার বার্তা
+    expect(pgConnection(url, '').ssl).toEqual({ rejectUnauthorized: false });
+    expect(() => pgConnection(url, '/nope/missing.crt')).toThrow(/DATABASE_CA_CERT/);
   });
 });
 

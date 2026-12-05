@@ -24,7 +24,7 @@ Google Maps থেকে ওয়েবসাইট ডিজাইনের �
 5. [Claude API](#৫-claude-api)
 6. [কোড GitHub-এ](#৬-কোড-github-এ)
 7. [ওয়েব অ্যাপ Vercel-এ](#৭-ওয়েব-অ্যাপ-vercel-এ)
-8. [ওয়ার্কার VPS-এ](#৮-ওয়ার্কার-vps-এ)
+8. [ওয়ার্কার চালু রাখা (Railway বা VPS)](#৮-ওয়ার্কার-চালু-রাখা-railway-বা-vps)
 9. [ফোনে ইনস্টল ও প্রথম ব্যবহার](#৯-ফোনে-ইনস্টল-ও-প্রথম-ব্যবহার)
 10. [লঞ্চের আগে যাচাই](#১০-লঞ্চের-আগে-যাচাই)
 11. [সমস্যা সমাধান](#১১-সমস্যা-সমাধান)
@@ -39,10 +39,11 @@ Google Maps থেকে ওয়েবসাইট ডিজাইনের �
 ```
 client-hunter/
 ├─ web/        ওয়েব অ্যাপ (Next.js 16, PWA, বাংলা UI) — Vercel-এ চলে
-├─ worker/     ওয়ার্কার (Node.js, pg-boss, Playwright, Claude) — VPS-এ সবসময় চালু
+├─ worker/     ওয়ার্কার (Node.js, pg-boss, Playwright, Claude) — Railway বা VPS-এ সবসময় চালু
 ├─ shared/     দুজনের সাধারণ কোড: স্কোর, ফোন নম্বর, ফলো-আপ, সেটিংস, খরচ
 ├─ supabase/migrations/001_init.sql   ডেটাবেস (একবার চালাতে হয়)
-└─ deploy/     systemd সার্ভিস ফাইল (pm2 না চাইলে)
+├─ Dockerfile  ওয়ার্কারের ইমেজ — Railway এটা দেখে নিজে বিল্ড করে
+└─ deploy/     systemd সার্ভিস ফাইল (VPS-এ pm2 না চাইলে)
 ```
 
 কাজের ধারা:
@@ -140,9 +141,43 @@ git push -u origin main
 
 ---
 
-## ৮. ওয়ার্কার VPS-এ
+## ৮. ওয়ার্কার চালু রাখা (Railway বা VPS)
 
-ওয়ার্কারকে সবসময় চালু থাকতে হয় (সাপ্তাহিক স্ক্যান, কাজের সারি)। ১ জিবি র‍্যামের ছোট Ubuntu 24.04 VPS যথেষ্ট (যেমন DigitalOcean/Vultr/Hetzner, সিঙ্গাপুর অঞ্চল)।
+ওয়ার্কারকে সবসময় চালু থাকতে হয় (খোঁজা, সাইট যাচাই, ব্রিফ, সাপ্তাহিক স্ক্যান)। দুটো উপায়, যেকোনো একটা:
+
+- **ক) Railway** — শুধু ফোনের ব্রাউজার দিয়ে, টার্মিনাল লাগে না। নতুনদের জন্য সহজ।
+- **খ) VPS** — নিজের ছোট সার্ভার, কম্পিউটার থেকে টার্মিনাল লাগে।
+
+### ক) Railway (ফোন থেকে)
+
+রিপোর রুটে একটা `Dockerfile` আছে। Railway সেটা দেখে নিজেই ওয়ার্কার বানায় — Node.js, JavaScript-নির্ভর সাইট পড়ার Chromium, সব ভেতরে। আগে অংশ ৩–৫ থেকে তিনটা জিনিস হাতে রাখুন: Supabase-এর **Session pooler URI**, Google-এর **সার্ভার কী**, **Claude API কী**।
+
+1. [railway.com](https://railway.com)-এ **Login → GitHub** দিয়ে ঢুকুন।
+2. **Hobby** প্ল্যান নিন ($৫/মাস; এর মধ্যে $৫-এর ব্যবহার ধরা থাকে)। ফ্রি প্ল্যানে সার্ভিস অলস থাকলে ঘুমিয়ে পড়ে — সারাক্ষণ চালু থাকা ওয়ার্কারের জন্য চলবে না।
+3. **New Project → Deploy from GitHub repo** → `client-hunter` বাছুন। প্রথমবার Railway-কে GitHub রিপো দেখার অনুমতি দিতে বলবে — শুধু এই রিপোটা দিলেই চলে।
+4. বিল্ড শুরু হবে (প্রথমবার ৫–১০ মিনিট)। চাবি না দেওয়া পর্যন্ত চালু হয়ে থেমে যাবে, লগে বাংলায় লেখা থাকবে কোনটা নেই — এটা স্বাভাবিক।
+5. সার্ভিসে ট্যাপ করে **Variables → New Variable** দিয়ে একটা একটা করে যোগ করুন:
+
+   | নাম | মান |
+   |---|---|
+   | `DATABASE_URL` | Supabase-এর Session pooler URI (পাসওয়ার্ড বসানো) |
+   | `GOOGLE_SERVER_KEY` | Google-এর সার্ভার কী |
+   | `ANTHROPIC_API_KEY` | Claude API কী |
+   | `WORKER_CONCURRENCY` | `2` (খরচ কম রাখতে) |
+   | `DATABASE_CA_CERT` | ঐচ্ছিক — Supabase-এর সার্টিফিকেট ফাইল খুলে ভেতরের পুরো লেখাটা পেস্ট |
+
+6. উপরে **Deploy** (বা Apply changes) বোতাম এলে চাপুন। Railway আবার চালু করবে।
+7. **Deployments → View Logs**: `worker started` দেখলে ঠিক আছে। এরপর অ্যাপের "আজ" পাতার লাল বক্স ("ওয়ার্কার সাড়া দিচ্ছে না") চলে যাবে।
+8. ওয়ার্কার কাউকে ওয়েব পাতা দেখায় না, তাই **Networking/Generate Domain কিছু লাগবে না**। Settings-এ Region পাল্টানোর সুযোগ থাকলে **Southeast Asia (Singapore)** দিন (ডেটাবেসের কাছে)।
+9. **খরচের সীমা:** Workspace-এর **Usage** পাতায় খরচ দেখা যায়, সেখান থেকে মাসিক সীমা (usage limit) দিন — যেমন $১০।
+
+**আপডেট:** GitHub-এ নতুন কোড এলে Railway নিজে থেকে আবার বিল্ড করে চালু করে, কিছু করতে হয় না।
+
+**খরচ বেশি দেখালে:** `WORKER_CONCURRENCY=1`, আর একেবারে কম রাখতে `DISABLE_BROWSER=true` (তখন JavaScript-নির্ভর সাইট কম ভালো পড়বে)।
+
+### খ) VPS (টার্মিনাল দিয়ে)
+
+১ জিবি র‍্যামের ছোট Ubuntu 24.04 VPS যথেষ্ট (যেমন DigitalOcean/Vultr/Hetzner, সিঙ্গাপুর অঞ্চল)।
 
 SSH দিয়ে সার্ভারে ঢুকে:
 
@@ -186,7 +221,7 @@ pm2 logs client-hunter-worker
 
 **১ জিবি র‍্যাম হলে:** `.env`-এ `WORKER_CONCURRENCY=2`। আরও ছোট হলে `DISABLE_BROWSER=true` (তখন JavaScript-নির্ভর সাইট কম ভালো পড়বে)।
 
-**Railway/Render:** চালানো যায় — Start command `npm run build -w worker && npm run start -w worker`, env একই। তবে Playwright-এর ব্রাউজার আর ফ্রি প্ল্যানের ঘুমিয়ে পড়া নিয়ে ঝামেলা হয়; VPS সহজ।
+**Docker চলে এমন সার্ভার:** VPS-এ Docker থাকলে উপরের সবকিছুর বদলে রিপোর `Dockerfile` দিয়েও চালানো যায় — `docker build -t client-hunter-worker .` তারপর `docker run -d --restart unless-stopped --env-file .env client-hunter-worker`।
 
 ---
 
@@ -224,7 +259,7 @@ pm2 logs client-hunter-worker
 - [ ] ১০টা ব্রিফ পড়ে দেখুন কোনো বানানো সংখ্যা বা রিভিউ আছে কি না।
 - [ ] লগআউট অবস্থায় অ্যাপ খুললে লগইন পাতায় যায়।
 - [ ] ব্রাউজারের Network ট্যাবে সার্ভার কী বা Claude কী দেখা যায় না।
-- [ ] পরের দিন `pm2 logs`-এ `daily cleanup` দেখা যায়; বাজেট অ্যালার্ট চালু।
+- [ ] পরের দিন ওয়ার্কারের লগে (Railway → View Logs, বা VPS-এ `pm2 logs`) `daily cleanup` দেখা যায়; বাজেট অ্যালার্ট চালু।
 - [ ] প্রথম সপ্তাহে দিনে ১০–২০টা লিড; ফল দেখে **সেটিংস**-এ স্কোর ও প্রম্পট ঠিক করুন।
 
 **ডেটাবেস ব্যাকআপ:** ফ্রি প্ল্যানে সপ্তাহে একবার নিজে — Supabase → Database → Backups, বা কম্পিউটারে `pg_dump "$DATABASE_URL" > backup.sql`। Pro প্ল্যানে দৈনিক ব্যাকআপ নিজে থেকেই।
@@ -235,20 +270,22 @@ pm2 logs client-hunter-worker
 
 | সমস্যা | সম্ভাব্য কারণ | সমাধান |
 |---|---|---|
-| "আজ" পাতায় লাল বক্স: "ওয়ার্কার সাড়া দিচ্ছে না" | VPS-এ ওয়ার্কার বন্ধ | `pm2 status`, `pm2 logs client-hunter-worker`; দরকারে `pm2 restart client-hunter-worker` |
+| "আজ" পাতায় লাল বক্স: "ওয়ার্কার সাড়া দিচ্ছে না" | ওয়ার্কার বন্ধ | Railway: Deployments → View Logs, দরকারে **Restart**। VPS: `pm2 status`, `pm2 logs client-hunter-worker`, `pm2 restart client-hunter-worker` |
+| Railway লগে "পরিবেশ ভেরিয়েবলে সমস্যা" | Variables-এ কোনো চাবি নেই বা ছোট/ভুল | লগে যে নাম দেখাচ্ছে সেটা Variables-এ ঠিক করে Deploy |
+| Railway বিল্ড ব্যর্থ | সাধারণত নেটওয়ার্কের সাময়িক সমস্যা | Deployments → ⋮ → **Redeploy**; আবার হলে বিল্ড লগের শেষ ২০ লাইন নিয়ে খোঁজ নিন |
 | ওয়ার্কার লগে "ডেটাবেসে সংযোগ বা টেবিল পাওয়া যায়নি" | ভুল `DATABASE_URL` বা SQL চালানো হয়নি | Session pooler URI ও পাসওয়ার্ড দেখুন; `001_init.sql` চালান |
-| `self-signed certificate in certificate chain` | `DATABASE_CA_CERT` ভুল ফাইল | Supabase থেকে সার্টিফিকেট আবার নামান, পুরো পথ দিন — অথবা ফাঁকা রাখুন |
+| `self-signed certificate in certificate chain` | `DATABASE_CA_CERT` ভুল ফাইল | Supabase থেকে সার্টিফিকেট আবার নামান, পুরো পথ দিন (Railway-তে ফাইলের পুরো লেখা) — অথবা ফাঁকা রাখুন |
 | Places 403 / "API key not valid" | API চালু নেই, কী-তে ভুল API সীমা, বিলিং বন্ধ | Places API (New) চালু; সার্ভার কী-র API restriction মিলিয়ে নিন |
 | পরের পাতায় 400 INVALID_ARGUMENT | — | কোডে আগেই ঠিক করা (একই body রেখে শুধু pageToken) |
 | 429 / RESOURCE_EXHAUSTED | কোটা শেষ বা খুব দ্রুত | ওয়ার্কার নিজে থেমে আবার চেষ্টা করে; কোটা বাড়ান |
 | লিডে "দৈনিক সীমা — কাল আবার" | অ্যাপের দৈনিক সীমা পূর্ণ | ইচ্ছাকৃত; দরকারে সেটিংসে "দিনে সর্বোচ্চ লিড যাচাই" বাড়ান |
 | ব্রিফে "মাসের AI বাজেট শেষ" | অ্যাপের বাজেট পূর্ণ | সেটিংসে বাজেট বাড়ান |
-| ব্রিফে "Claude API কী ভুল" / "ক্রেডিট শেষ" | কী বা ক্রেডিট | Claude Console দেখুন, `.env` ঠিক করে `pm2 restart` |
+| ব্রিফে "Claude API কী ভুল" / "ক্রেডিট শেষ" | কী বা ক্রেডিট | Claude Console দেখুন; Railway-তে Variables ঠিক করে Deploy, VPS-এ `.env` ঠিক করে `pm2 restart` |
 | ম্যাপে "For development purposes only" | ব্রাউজার কী-তে বিলিং/referrer সমস্যা | বিলিং চালু; referrer-এ ডোমেইন ও localhost |
 | রঙিন পিন নেই (ম্যাপে "Map ID নেই") | Map ID দেওয়া হয়নি | `NEXT_PUBLIC_GOOGLE_MAP_ID` দিয়ে Redeploy |
 | ম্যাপে "ব্রাউজার কী নেই" | env দেওয়া হয়নি | Vercel-এ env দিয়ে Redeploy |
 | সাইট "যাচাই করা যায়নি" | বট-ব্লক বা robots.txt | লিড পাতায় লিংক খুলে নিজে দেখুন |
-| JavaScript সাইট পড়া হয় না / লগে "playwright launch failed" | Playwright ব্রাউজার নেই, বা sudo দিয়ে অন্য ইউজারে ইনস্টল হয়েছে | `cd worker && sudo npx playwright install-deps chromium && npx playwright install chromium` (ওয়ার্কার যে ইউজারে চলে সেই ইউজারে), তারপর `pm2 restart client-hunter-worker` |
+| JavaScript সাইট পড়া হয় না / লগে "playwright launch failed" | Playwright ব্রাউজার নেই, বা sudo দিয়ে অন্য ইউজারে ইনস্টল হয়েছে | VPS: `cd worker && sudo npx playwright install-deps chromium && npx playwright install chromium` (ওয়ার্কার যে ইউজারে চলে সেই ইউজারে), তারপর `pm2 restart client-hunter-worker`। Railway-তে ব্রাউজার ইমেজের ভেতরেই থাকে — হলে মেমরি কম কিনা দেখুন, নয়তো `DISABLE_BROWSER=true` |
 | লগে "password authentication failed" বা "Invalid URL" | `DATABASE_URL`-এ পাসওয়ার্ড ভুল বা বিশেষ চিহ্ন | শুধু অক্ষর-সংখ্যার পাসওয়ার্ড দিন (অংশ ৩) |
 | লগইনে "অনুমতি নেই" | এই অ্যাকাউন্ট মালিক নয় | অংশ ৩-এর "মালিক ঠিক করা" |
 | wa.me খোলে না | নম্বর মোবাইল নয় (ল্যান্ডলাইন) | WhatsApp বাটন শুধু ০১৩–০১৯ নম্বরে চলে |
@@ -269,7 +306,7 @@ pm2 logs client-hunter-worker
 | ম্যাপ লোড (১০,০০০ ফ্রি) | $০ |
 | PageSpeed | $০ |
 | Supabase Free | $০ |
-| VPS | $৫–১০ |
+| ওয়ার্কার (Railway Hobby বা VPS) | $৫–১০ |
 | Claude (১০০ ব্রিফ) | $২–৩ |
 | **মোট** | **প্রায় $৭–১৫** |
 
@@ -289,7 +326,7 @@ npm run dev:web                   # http://localhost:3000
 npm run dev:worker
 ```
 
-টেস্ট (৭১টা — স্কোর, ফোন নম্বর, ফলো-আপ, অডিট, যোগাযোগ, RLS নিরাপত্তা, ডেটাবেস হালনাগাদ, অভ্যন্তরীণ আইপি আটকানো, আর নকল Google/Claude দিয়ে পুরো পাইপলাইন):
+টেস্ট (৭২টা — স্কোর, ফোন নম্বর, ফলো-আপ, অডিট, যোগাযোগ, RLS নিরাপত্তা, ডেটাবেস হালনাগাদ, অভ্যন্তরীণ আইপি আটকানো, আর নকল Google/Claude দিয়ে পুরো পাইপলাইন):
 
 ```bash
 # লোকাল PostgreSQL লাগে (না থাকলে ডেটাবেস টেস্ট বাদ যায়)
@@ -316,6 +353,13 @@ npm run typecheck && npm run lint && npm run build:web
 ---
 
 ## ১৪. হালনাগাদের তালিকা
+
+**ভার্সন ১.২ (৫ ডিসেম্বর ২০২৬) — ফোন থেকে ওয়ার্কার চালু**
+
+- রিপোতে `Dockerfile` — Railway এটা দেখে ওয়ার্কার (Chromium সহ) নিজে বিল্ড করে, টার্মিনাল লাগে না (অংশ ৮-ক)। ইমেজে কোনো গোপন তথ্য যায় না, ওয়ার্কার root ছাড়া সাধারণ ইউজারে চলে।
+- `DATABASE_CA_CERT`-এ এখন ফাইলের পথ ছাড়াও সার্টিফিকেটের পুরো লেখা দেওয়া যায় (Railway-তে ফাইল রাখা যায় না বলে)।
+- চাবি না থাকলে ওয়ার্কারের বার্তায় Railway-র Variables-এর কথাও বলে।
+- এখানে Docker চালানো যায় না, তাই `Dockerfile`-এর প্রতিটি ধাপ আলাদাভাবে চালিয়ে পরীক্ষা করা হয়েছে (বিল্ড, শুধু দরকারি প্যাকেজ, root ছাড়া চালু ও বন্ধ, Chromium)। প্রথম Railway বিল্ডের লগে `worker started` দেখে নিশ্চিত হন।
 
 **ভার্সন ১.১ (৫ ডিসেম্বর ২০২৬) — পুরো সফটওয়্যারের দ্বিতীয় যাচাই**
 

@@ -13,7 +13,7 @@ const schema = z.object({
   DATABASE_URL: required('দেওয়া হয়নি — Supabase → Connect → Session pooler-এর URI দিন'),
   GOOGLE_SERVER_KEY: required('দেওয়া হয়নি — Google Cloud-এর সার্ভার কী (Places API + PageSpeed) দিন'),
   ANTHROPIC_API_KEY: required('দেওয়া হয়নি — Claude Console-এর API কী দিন'),
-  /** Supabase-এর SSL সার্টিফিকেট ফাইলের পথ (Database Settings → SSL → Download certificate) */
+  /** Supabase-এর SSL সার্টিফিকেট: ফাইলের পথ, অথবা ফাইলের পুরো লেখা (Database Settings → SSL → Download certificate) */
   DATABASE_CA_CERT: z.string().optional(),
   /** একসঙ্গে কয়টা লিড প্রসেস হবে */
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(3),
@@ -42,7 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const r = schema.safeParse(env);
   if (!r.success) {
     const msg = r.error.issues.map((i) => `  • ${i.path.join('.')}: ${i.message}`).join('\n');
-    throw new Error(`পরিবেশ ভেরিয়েবলে সমস্যা:\n${msg}\n.env.example দেখে .env ঠিক করুন।`);
+    throw new Error(`পরিবেশ ভেরিয়েবলে সমস্যা:\n${msg}\nVPS-এ .env ফাইল (.env.example দেখে), Railway-তে সার্ভিসের Variables ঠিক করুন।`);
   }
   cached = r.data;
   return r.data;
