@@ -19,6 +19,8 @@
     "start:worker": "npm run start -w worker",
     "test": "npm run test -w shared && npm run test -w worker",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w worker && npm run typecheck -w web",
-    "lint": "npm run lint -w web"
+    "lint": "npm run lint -w web",
+    "build:demo": "node demo/build.mjs",
+    "publish:demo": "node demo/publish.mjs"
   }
 }

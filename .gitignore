@@ -13,3 +13,8 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 web/public/sw.js.map
+
+# ডেমো বিল্ড (GitHub Pages)
+demo/.build/
+demo/dist/
+demo/.publish/

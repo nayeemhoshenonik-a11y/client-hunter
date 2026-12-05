@@ -5,6 +5,7 @@ import '@fontsource/noto-sans-bengali/700.css';
 import './globals.css';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { ToastProvider } from '@/components/Toast';
+import { BASE_PATH } from '@/lib/env';
 
 export const metadata: Metadata = {
   title: 'ক্লায়েন্ট হান্টার',
@@ -13,10 +14,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'ক্লায়েন্ট হান্টার', statusBarStyle: 'default' },
   icons: {
     icon: [
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: `${BASE_PATH}/icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { url: `${BASE_PATH}/icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+    apple: [{ url: `${BASE_PATH}/icons/apple-touch-icon.png`, sizes: '180x180' }],
   },
   robots: { index: false, follow: false },
 };

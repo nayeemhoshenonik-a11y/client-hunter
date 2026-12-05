@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { missingPublicEnv } from '@/lib/env';
+import { BASE_PATH, IS_DEMO, missingPublicEnv } from '@/lib/env';
 import { Button, ErrorBox } from '@/components/ui';
 
 export default function LoginPage() {
@@ -24,14 +24,14 @@ export default function LoginPage() {
     }
     const next = new URLSearchParams(window.location.search).get('next');
     // নিরাপত্তা: শুধু নিজের সাইটের পাতায় ফেরা
-    window.location.assign(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+    window.location.assign(BASE_PATH + (next && next.startsWith('/') && !next.startsWith('//') ? next : '/'));
   }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mx-auto mb-3 rounded-2xl" />
+        <img src={`${BASE_PATH}/icons/icon-192.png`} alt="" width={72} height={72} className="mx-auto mb-3 rounded-2xl" />
         <h1 className="text-2xl font-bold">ক্লায়েন্ট হান্টার</h1>
         <p className="mt-1 text-sm text-slate-500">ওয়েবসাইট ডিজাইনের ক্লায়েন্ট খোঁজার অ্যাপ</p>
       </div>
@@ -54,7 +54,9 @@ export default function LoginPage() {
           লগইন
         </Button>
       </form>
-      <p className="text-center text-xs text-slate-400">শুধু মালিকের জন্য। নতুন অ্যাকাউন্ট খোলা বন্ধ।</p>
+      <p className="text-center text-xs text-slate-400">
+        {IS_DEMO ? 'ডেমো: যেকোনো ইমেইল ও পাসওয়ার্ড দিয়ে ঢোকা যায়।' : 'শুধু মালিকের জন্য। নতুন অ্যাকাউন্ট খোলা বন্ধ।'}
+      </p>
     </main>
   );
 }
