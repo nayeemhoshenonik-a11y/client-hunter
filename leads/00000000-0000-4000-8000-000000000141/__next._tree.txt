@@ -1,0 +1,7 @@
+:HL["/client-hunter/_next/static/chunks/2k6hruuvlsth6.css","style"]
+:HC["/",""]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":{"n":"id","t":"d","k":"00000000-0000-4000-8000-000000000141","s":[]},"h":131168,"c":"$Q4"}]]
+2:[["children",{"s":"leads","h":262240,"c":"$Q3"}]]
+1:[["children",{"s":"(app)","h":262240,"c":"$Q2"}]]
+0:{"b":"vQTwR_kvW7PTZzWnudP5k","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
