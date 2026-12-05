@@ -1,0 +1,24 @@
+{
+  "name": "client-hunter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ক্লায়েন্ট হান্টিং সফটওয়্যার — Google Maps থেকে ওয়েবসাইট ডিজাইনের ক্লায়েন্ট খোঁজা",
+  "workspaces": [
+    "shared",
+    "worker",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w web",
+    "dev:worker": "npm run dev -w worker",
+    "build:web": "npm run build -w web",
+    "build:worker": "npm run build -w worker",
+    "start:worker": "npm run start -w worker",
+    "test": "npm run test -w shared && npm run test -w worker",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w worker && npm run typecheck -w web",
+    "lint": "npm run lint -w web"
+  }
+}

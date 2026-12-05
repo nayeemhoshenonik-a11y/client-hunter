@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.vercel
+.netlify
+*.tsbuildinfo
+next-env.d.ts
+web/public/sw.js.map

@@ -1,0 +1,24 @@
+# pm2 না চাইলে systemd দিয়ে (Ubuntu):
+#   sudo cp deploy/client-hunter-worker.service /etc/systemd/system/
+#   (User ও WorkingDirectory নিজের মতো বদলান)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now client-hunter-worker
+#   লগ: journalctl -u client-hunter-worker -f
+[Unit]
+Description=Client Hunter worker (pg-boss queue + weekly scan)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/client-hunter/worker
+ExecStart=/usr/bin/node --env-file-if-exists=../.env dist/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=40
+Environment=NODE_ENV=production
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
